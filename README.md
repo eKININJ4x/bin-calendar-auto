@@ -16,11 +16,11 @@ Do **not** use Google Calendar's one-time Import option: use **From URL** so it 
 
 ## Operation
 
-- GitHub Actions checks every Monday at 07:23 UTC.
-- The script refreshes when **21 days** have elapsed since the last successful update. You can force a refresh from GitHub Actions at any time.
+- GitHub Actions checks every day at 07:23 UTC.
+- The script refreshes when **1 day** have elapsed since the last successful update. You can force a refresh from GitHub Actions at any time.
 - Each bin/date has a stable event identifier; duplicate dates from the API are removed.
 - A **6pm local UK time** event the evening before lists the bins to put out. Its embedded alarm is best-effort: Google Calendar may not honour notification alarms from subscribed feeds. Configure the calendar's own event notifications where supported.
-- Failed API calls and empty responses leave the previous published ICS untouched.
+- Failed API calls, empty responses and responses with no collections after today leave the previous published ICS untouched.
 - A public Pages feed is accessible to anyone with the URL. It contains collection dates and bin names but not your property UPRN or address.
 - A scheduled workflow may be delayed by GitHub; if GitHub disables it after inactivity, re-enable the workflow.
 
