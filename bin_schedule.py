@@ -11,7 +11,7 @@ import urllib.request
 BASE = Path(__file__).resolve().parent
 OUT = BASE / "docs" / "bin_collection_schedule.ics"
 STATE = BASE / "docs" / "last_success.json"
-REFRESH_DAYS = 21
+REFRESH_DAYS = 1
 
 def ical_escape(value):
     return str(value).replace("\\", "\\\\").replace("\n", "\\n").replace(",", "\\,").replace(";", "\\;")
@@ -130,6 +130,11 @@ def should_run(today, force=False):
     except (OSError, ValueError, KeyError, TypeError):
         return True
 
+def validate_upcoming(events, today):
+    if not any(day > today for _, day in events):
+        raise ValueError("Source returned no collections after today; preserving calendar and retrying tomorrow")
+    return events
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--force", action="store_true")
@@ -137,7 +142,7 @@ def main():
     args = parser.parse_args()
     today = datetime.now(ZoneInfo("Europe/London")).date()
     if not should_run(today, args.force or bool(args.fixture)):
-        print("Not due yet: most recent refresh was less than 21 days ago.")
+        print("Not due yet: most recent refresh was already completed today.")
         return
     if args.fixture:
         raw = json.loads(Path(args.fixture).read_text(encoding="utf-8"))
@@ -147,7 +152,7 @@ def main():
             raise SystemExit("Set the BIN_UPRN repository Actions secret to your property UPRN.")
         try:
             raw = fetch_data(uprn)
-            events = parse_dates(raw)
+            events = validate_upcoming(parse_dates(raw), today)
             print("Source: Barking & Dagenham Council")
         except Exception as primary_error:
             print(f"Council request failed: {type(primary_error).__name__}: {primary_error}")
@@ -158,7 +163,7 @@ def main():
                     "to enable the independent fallback provider."
                 ) from primary_error
             try:
-                events = fetch_fallback(uprn, postcode)
+                events = validate_upcoming(fetch_fallback(uprn, postcode), today)
                 print("Source: UK Bin Day fallback")
             except Exception as fallback_error:
                 raise RuntimeError(
